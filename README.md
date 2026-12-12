@@ -7,7 +7,7 @@ Fully-automatic Delta (Roblox executor) key renewal for Android. Pure Java + nat
 ## Features
 
 - **Auto HWID extraction**: reads `Internals/.license` first (decodes the engine's delta-XOR chain head when the file carries one — authoritative, no phase assumption; otherwise restores the true HWID from the rotated mirror unit, cross-checking against `Crashes/` when available), falls back to the newest files in `/sdcard/Delta/Crashes/`
-- **Auto solving**: `identifier = SHA-256(HWID)` -> `POST /public/start {service:6}` -> automatic checkpoint chain (AES-CTR fingerprint, r= callback decoding, about:blank polling) -> `whitelist/6` verification
+- **Auto solving**: `identifier = SHA-256(HWID)` -> `POST /public/start {service:6}` -> automatic checkpoint chain (AES-CTR fingerprint, r= callback decoding, about:blank polling) [network request / link decryption adapted from the hasl team] -> `whitelist/6` verification
 - **Auto write-back**: the fresh key is written to `Internals/Cache/license` and `Internals/Settings/delta_key` (bare key, single line) so Delta opens already verified, no manual entry
 - **Key expiry display**: queries the session (`/public/start` is idempotent -> `session/status`) for the server's real `minutesLeft` and shows the exact expiry time and remaining validity; live validity check with green/red status
 - **Auto renewal on key expiry**: the next alarm fires 10 minutes before the key's real expiry (server `minutesLeft` ground truth, 24h fallback), and a 30-minute watchdog re-checks validity server-side and starts a solve only when the key has really expired — so a missed alarm (Doze, OEM battery managers) can no longer leave you with a dead key
@@ -77,6 +77,15 @@ Runs a Python port of `DeltaStore`'s HWID extraction against synthetic `.license
 ## How it works (short version)
 
 Delta stores its local key cache in plain files under `/sdcard/Delta/`. On startup the executor reads the key from these files and re-validates it against the server (`GET /public/whitelist/6?identifier=<sha256-hwid>&key=<key>`); when the server answers `valid=true`, the app unlocks without showing the key screen. This tool automates obtaining a fresh key bound to the device HWID and writing it into those cache files.
+
+## Credits
+
+The network request and link decryption handling in this project is adapted from the **hasl** team's work. Credit for those parts goes to the hasl team:
+
+- **Platoboost protocol requests** (`Solver.java`) — `POST /public/start {service:6}`, the automatic checkpoint chain (AES-CTR fingerprint, `r=` callback decoding, about:blank polling) and `whitelist/6` verification
+- **Link decryption** — decoding the callback link / response payload during the checkpoint chain
+
+Thanks to the hasl team for making their work available.
 
 ## Disclaimer
 
